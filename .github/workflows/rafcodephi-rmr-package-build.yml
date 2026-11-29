@@ -13,7 +13,7 @@ on:
   push:
     branches:
       - main
-      - 'review/pr195-rmr-ndk29-only-20261128' # isolated validation; remove before promotion
+      - 'review/pr176-upload-only-rmr-20261128' # isolated validation; remove before promotion
     paths:
       - 'packages/rafcodephi-rmr-vector-field/**'
       - 'docs/assurance/rafcodephi-freestanding-modules.v1.json'
@@ -118,7 +118,7 @@ jobs:
           sha256sum -c out/rmr-package/debs.tar.sha256
 
       - name: Upload package evidence
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: rafcodephi-rmr-vector-field-${{ matrix.arch }}-${{ github.sha }}
           path: |
