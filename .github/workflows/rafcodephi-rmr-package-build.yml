@@ -13,7 +13,7 @@ on:
   push:
     branches:
       - main
-      - 'review/pr195-rmr-ndk29-only-20261128' # isolated validation; remove before promotion
+      - 'review/pr177-checkout-only-rmr-20261128' # isolated validation; remove before promotion
     paths:
       - 'packages/rafcodephi-rmr-vector-field/**'
       - 'docs/assurance/rafcodephi-freestanding-modules.v1.json'
@@ -37,7 +37,7 @@ jobs:
         arch: [arm, aarch64]
     steps:
       - name: Checkout exact candidate
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Validate source custody
         run: python3 scripts/validate_rafcodephi_freestanding_module.py
