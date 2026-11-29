@@ -5,6 +5,7 @@ on:
     paths:
       - 'packages/qemu-system-x86-64-headless/**'
       - 'scripts/ci/rafcodephi_qemu_arm32_host_width_gate.sh'
+      - 'tests/test_rafcodephi_qemu_arm32_host_width_gate.py'
       - 'packages/rafcodephi-vectras-profile/**'
       - '.github/workflows/rafcodephi-qemu-arm32-x86_64.yml'
   workflow_dispatch:
@@ -37,6 +38,10 @@ jobs:
           grep -Fq '"$TERMUX_ARCH" == "arm"' "$recipe"
           grep -Fq 'QEMU_TARGETS+="x86_64-softmmu,"' "$recipe"
           grep -Fq 'ARM32 QEMU build did not produce bin/qemu-system-x86_64' "$recipe"
+
+      - name: Falsify source-width receipt classification
+        shell: bash
+        run: python3 -m unittest discover -s tests -p 'test_rafcodephi_qemu_arm32_host_width_gate.py'
 
       - name: Fail closed on QEMU 10.2.1 ARM32 to x86_64 upstream constraint
         shell: bash
