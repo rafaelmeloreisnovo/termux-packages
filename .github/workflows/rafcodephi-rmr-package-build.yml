@@ -6,6 +6,9 @@ on:
       - 'packages/rafcodephi-rmr-vector-field/**'
       - 'docs/assurance/rafcodephi-freestanding-modules.v1.json'
       - 'scripts/validate_rafcodephi_freestanding_module.py'
+      - 'scripts/ci/rafcodephi_seal_rmr_debs.sh'
+      - 'tests/test_rafcodephi_rmr_deb_custody.py'
+      - 'scripts/ci/rafcodephi_prepare_ndk29.sh'
       - '.github/workflows/rafcodephi-rmr-package-build.yml'
   push:
     branches:
@@ -14,6 +17,9 @@ on:
       - 'packages/rafcodephi-rmr-vector-field/**'
       - 'docs/assurance/rafcodephi-freestanding-modules.v1.json'
       - 'scripts/validate_rafcodephi_freestanding_module.py'
+      - 'scripts/ci/rafcodephi_seal_rmr_debs.sh'
+      - 'tests/test_rafcodephi_rmr_deb_custody.py'
+      - 'scripts/ci/rafcodephi_prepare_ndk29.sh'
       - '.github/workflows/rafcodephi-rmr-package-build.yml'
   workflow_dispatch:
 
@@ -34,6 +40,9 @@ jobs:
 
       - name: Validate source custody
         run: python3 scripts/validate_rafcodephi_freestanding_module.py
+
+      - name: Falsify RMR Debian custody on host fixtures
+        run: python3 -m unittest discover -s tests -p 'test_rafcodephi_rmr_deb_custody.py'
 
       - name: Configure RAFCODEPHI package prefix
         run: bash scripts/rafcodephi-configure-package-name.sh
@@ -82,6 +91,8 @@ jobs:
           grep -q 'lib/librafcodephi-rmr-vector-field.a' out/rmr-package/static-payload.txt
 
           cp "$main_deb" "$static_deb" out/rmr-package/
+          cmp -- "$main_deb" "out/rmr-package/${main_deb##*/}"
+          cmp -- "$static_deb" "out/rmr-package/${static_deb##*/}"
           {
             echo 'schema=rafcodephi.rmr-package-build-receipt/v1'
             echo "source_commit=${GITHUB_SHA}"
@@ -96,13 +107,11 @@ jobs:
 
       - name: Seal RMR Debian pair in portable archive
         shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          (
-            cd out/rmr-package
-            compgen -G '*.deb' >/dev/null
-            tar -cf debs.tar -- ./*.deb
-          )
+          bash scripts/ci/rafcodephi_seal_rmr_debs.sh out/rmr-package "$ARCH"
           tar -tf out/rmr-package/debs.tar >/dev/null
           sha256sum out/rmr-package/debs.tar > out/rmr-package/debs.tar.sha256
           sha256sum -c out/rmr-package/debs.tar.sha256
