@@ -8,6 +8,8 @@ on:
       - 'tests/test_rafcodephi_qemu_arm32_host_width_gate.py'
       - 'packages/rafcodephi-vectras-profile/**'
       - '.github/workflows/rafcodephi-qemu-arm32-x86_64.yml'
+  push:
+    branches: ['review/pr195-qemu-source-custody-20261128'] # isolated validation; remove before promotion
   workflow_dispatch:
 
 permissions:

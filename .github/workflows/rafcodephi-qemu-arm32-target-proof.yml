@@ -7,6 +7,8 @@ on:
       - 'scripts/ci/rafcodephi_qemu_arm32_host_width_gate.sh'
       - 'tests/test_rafcodephi_qemu_arm32_host_width_gate.py'
       - '.github/workflows/rafcodephi-qemu-arm32-target-proof.yml'
+  push:
+    branches: ['review/pr195-qemu-source-custody-20261128'] # isolated validation; remove before promotion
   workflow_dispatch:
 
 permissions:
