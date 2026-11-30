@@ -110,5 +110,70 @@ class WrapperNDKGate(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
 
 
+class BusyboxMirrorGate(unittest.TestCase):
+    RECIPE = ROOT / "packages/busybox/build.sh"
+    PIN = "34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2"
+
+    def run_route(self, primary, mirror, skip=False):
+        with tempfile.TemporaryDirectory(prefix="raf-busybox-") as tmp:
+            script = r"""
+set -euo pipefail
+source "$1"
+TERMUX_PKG_CACHEDIR="$2"
+TERMUX_PKG_TMPDIR="$2"
+TERMUX_PKG_SRCDIR="$2/src"
+TERMUX_PKG_METAPACKAGE=false
+TERMUX_PKG_SKIP_SRC_EXTRACT="$5"
+termux_download() {
+    printf '%s|%s|%s\n' "$1" "$2" "$3"
+    case "$1" in
+        https://busybox.net/*) return "$PRIMARY" ;;
+        https://sources.openwrt.org/*) return "$MIRROR" ;;
+        *) return 99 ;;
+    esac
+}
+termux_extract_src_archive() { printf 'EXTRACT\n'; }
+PRIMARY="$3" MIRROR="$4" termux_step_get_source
+"""
+            result = subprocess.run(
+                ["bash", "-c", script, "_", str(self.RECIPE), tmp,
+                 str(primary), str(mirror), str(skip).lower()],
+                capture_output=True, text=True, timeout=10, check=False,
+            )
+            calls = result.stdout.splitlines()
+            for line in calls:
+                if line != "EXTRACT":
+                    url, target, pin = line.split("|")
+                    self.assertEqual(pin, self.PIN)
+                    self.assertEqual(Path(target).name, url.rsplit("/", 1)[-1])
+            return result.returncode, calls
+
+    def test_primary_success_no_mirror(self):
+        status, calls = self.run_route(0, 77)
+        self.assertEqual(status, 0)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(calls[0].startswith("https://busybox.net/"))
+        self.assertEqual(calls[-1], "EXTRACT")
+
+    def test_same_pinned_archive_on_mirror(self):
+        status, calls = self.run_route(1, 0)
+        self.assertEqual(status, 0)
+        self.assertEqual(len(calls), 3)
+        self.assertTrue(calls[1].startswith("https://sources.openwrt.org/"))
+        self.assertEqual(calls[0].split("|")[1:], calls[1].split("|")[1:])
+        self.assertEqual(calls[-1], "EXTRACT")
+
+    def test_both_downloads_fail_no_extract(self):
+        status, calls = self.run_route(1, 1)
+        self.assertNotEqual(status, 0)
+        self.assertEqual(len(calls), 2)
+        self.assertNotIn("EXTRACT", calls)
+
+    def test_skip_extract_no_download(self):
+        status, calls = self.run_route(1, 1, skip=True)
+        self.assertEqual(status, 0)
+        self.assertEqual(calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()
