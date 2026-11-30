@@ -6,6 +6,7 @@ cd "$ROOT"
 
 PACKAGE_NAME="${RAFCODEPHI_PACKAGE_NAME:-com.termux.rafacodephi}"
 ARCHITECTURES="arm"
+BOOTSTRAP_PACKAGE_PROFILE="minimal"
 OUT_DIR="${RAFCODEPHI_BOOTSTRAP_OUT_DIR:-$ROOT/artifacts/rafcodephi-bootstrap}"
 PROPERTIES="$ROOT/scripts/properties.sh"
 LEGACY_PREFIX="/data/data/com.termux/files/usr"
@@ -23,7 +24,7 @@ export TERMUX_PKG_API_LEVEL
 
 usage() {
     cat <<EOF
-Usage: $0 [--architectures arm|aarch64|arm,aarch64] [--out DIR]
+Usage: $0 [--architectures arm|aarch64|arm,aarch64] [--out DIR] [--package-profile minimal|operational]
 
 Builds a REAL RAFCODEPHI bootstrap from termux-packages source using
 scripts/generate-bootstraps.sh --build. Bridge-only payloads are rejected.
@@ -36,6 +37,10 @@ while (($#)); do
     case "$1" in
         --architectures)
             ARCHITECTURES="${2:?missing architecture list}"
+            shift 2
+            ;;
+        --package-profile)
+            BOOTSTRAP_PACKAGE_PROFILE="${2:?missing package profile}"
             shift 2
             ;;
         --out)
@@ -54,8 +59,8 @@ while (($#)); do
     esac
 done
 
-case ",$ARCHITECTURES," in
-    *,arm,*|*,aarch64,*) ;;
+case "$ARCHITECTURES" in
+    arm|aarch64|arm,aarch64|aarch64,arm) ;;
     *) echo "Only arm and aarch64 are supported by this RAFCODEPHI bootstrap builder." >&2; exit 2 ;;
 esac
 if [[ "$ARCHITECTURES" == *x86* ]]; then
@@ -63,6 +68,11 @@ if [[ "$ARCHITECTURES" == *x86* ]]; then
     exit 2
 fi
 
+[[ "$PACKAGE_NAME" == com.termux.rafacodephi ]] || { echo "unsupported namespace: $PACKAGE_NAME" >&2; exit 2; }
+case "$BOOTSTRAP_PACKAGE_PROFILE" in
+    minimal|operational) ;;
+    *) echo "unsupported package profile" >&2; exit 2;;
+esac
 for cmd in python3 unzip zip file strings grep sed dpkg-deb; do
     command -v "$cmd" >/dev/null || { echo "missing required command: $cmd" >&2; exit 127; }
 done
@@ -126,15 +136,21 @@ export TERMUX_BOOTSTRAP_OUTPUT_DIR="$GENERATED_BOOTSTRAP_DIR"
 export RAFCODEPHI_BOOTSTRAP_PACKAGE_EVIDENCE_DIR="$OUT_DIR/debs"
 rm -rf "$RAFCODEPHI_BOOTSTRAP_PACKAGE_EVIDENCE_DIR"
 mkdir -p "$RAFCODEPHI_BOOTSTRAP_PACKAGE_EVIDENCE_DIR"
-./scripts/generate-bootstraps.sh \
+if [[ "$BOOTSTRAP_PACKAGE_PROFILE" == operational ]]; then
+    operational_packages="$(python3 scripts/rafcodephi_operational_profile.py --profile operational)"
+    ./scripts/generate-bootstraps.sh --build --architectures "$ARCHITECTURES" --add "$operational_packages"
+else
+    ./scripts/generate-bootstraps.sh \
     --build \
     --architectures "$ARCHITECTURES" \
     --add busybox,proot,ca-certificates,termux-api,ninja
+fi
 
 mkdir -p "$OUT_DIR"
 manifest="$OUT_DIR/RAFCODEPHI_REAL_BOOTSTRAP_MANIFEST.txt"
 : > "$manifest"
 printf 'schema=rafcodephi.real-bootstrap-sourcebuild/v1\n' >> "$manifest"
+printf 'package_profile=%s\n' "$BOOTSTRAP_PACKAGE_PROFILE" >> "$manifest"
 printf 'package_name=%s\n' "$PACKAGE_NAME" >> "$manifest"
 printf 'prefix=%s\n' "$TARGET_PREFIX" >> "$manifest"
 printf 'api_package=%s.api\n' "$PACKAGE_NAME" >> "$manifest"
@@ -325,6 +341,9 @@ PY
     extract="$validation_root/$arch"
     mkdir -p "$extract"
     unzip -q "$zip_path" -d "$extract"
+    if [[ "$BOOTSTRAP_PACKAGE_PROFILE" == operational ]]; then
+        python3 scripts/rafcodephi_operational_profile.py --profile operational --status "$extract/var/lib/dpkg/status" --arch "$arch"
+    fi
 
     for required in BOOTSTRAP_INFO BOOTSTRAP_PROFILE.json SYMLINKS.txt bin/apt bin/apt-get bin/dpkg bin/bash bin/pkg bin/busybox bin/proot bin/ninja bin/termux-battery-status bin/termux-sensor libexec/termux-api-broadcast etc/apt/sources.list.d/termux.sources etc/apt/apt.conf.d/00rafcodephi-repository-block var/lib/dpkg/status; do
         [[ -f "$extract/$required" ]] || { echo "$arch missing real bootstrap archive target: $required" >&2; exit 1; }

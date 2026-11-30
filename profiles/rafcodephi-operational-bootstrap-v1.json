@@ -1,0 +1,540 @@
+{
+  "schema": "rafcodephi.operational-bootstrap/v1",
+  "namespace": "com.termux.rafacodephi",
+  "architectures": [
+    "arm",
+    "aarch64"
+  ],
+  "api": 29,
+  "source_baseline": "5a0813517ae828adec562df8d06d01ad4efdffc0",
+  "required_operational": [
+    "gzip",
+    "bzip2",
+    "xz-utils",
+    "zstd",
+    "zip",
+    "unzip",
+    "tar",
+    "tree",
+    "busybox",
+    "coreutils",
+    "findutils",
+    "util-linux",
+    "procps",
+    "psmisc",
+    "file",
+    "binutils",
+    "xxhash",
+    "openssl",
+    "curl",
+    "wget",
+    "ca-certificates",
+    "gpgv",
+    "termux-keyring",
+    "termux-tools",
+    "termux-exec",
+    "termux-api",
+    "termux-am",
+    "apt",
+    "dpkg",
+    "bash",
+    "dash",
+    "proot",
+    "ninja",
+    "make",
+    "patch",
+    "diffutils",
+    "git",
+    "strace",
+    "getconf"
+  ],
+  "optional_development": [
+    "clang",
+    "lld",
+    "llvm",
+    "libllvm",
+    "libcompiler-rt",
+    "ndk-sysroot",
+    "pkg-config",
+    "cmake",
+    "meson",
+    "autoconf",
+    "automake",
+    "libtool",
+    "python",
+    "python-pip",
+    "openjdk-21",
+    "nodejs-lts",
+    "rust",
+    "android-tools",
+    "gdb",
+    "qemu-user-aarch64",
+    "qemu-user-arm",
+    "qemu-system-aarch64",
+    "qemu-system-arm",
+    "sqlite",
+    "jq",
+    "ripgrep"
+  ],
+  "bindings": [
+    {
+      "name": "gzip",
+      "source_paths": [
+        "packages/gzip/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "bzip2",
+      "source_paths": [
+        "packages/libbz2/bzip2.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "xz-utils",
+      "source_paths": [
+        "packages/liblzma/xz-utils.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "zstd",
+      "source_paths": [
+        "packages/zstd/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "zip",
+      "source_paths": [
+        "packages/zip/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "unzip",
+      "source_paths": [
+        "packages/unzip/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "tar",
+      "source_paths": [
+        "packages/tar/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "tree",
+      "source_paths": [
+        "packages/tree/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "busybox",
+      "source_paths": [
+        "packages/busybox/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "coreutils",
+      "source_paths": [
+        "packages/coreutils/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "findutils",
+      "source_paths": [
+        "packages/findutils/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "util-linux",
+      "source_paths": [
+        "packages/util-linux/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "procps",
+      "source_paths": [
+        "packages/procps/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "psmisc",
+      "source_paths": [
+        "packages/psmisc/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "file",
+      "source_paths": [
+        "packages/file/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "binutils",
+      "source_paths": [
+        "packages/binutils/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "xxhash",
+      "source_paths": [
+        "packages/xxhash/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "openssl",
+      "source_paths": [
+        "packages/openssl/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "curl",
+      "source_paths": [
+        "packages/libcurl/curl.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "wget",
+      "source_paths": [
+        "packages/wget/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "ca-certificates",
+      "source_paths": [
+        "packages/ca-certificates/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "gpgv",
+      "source_paths": [
+        "packages/gnupg/gpgv.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "termux-keyring",
+      "source_paths": [
+        "packages/termux-keyring/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "termux-tools",
+      "source_paths": [
+        "packages/termux-tools/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "termux-exec",
+      "source_paths": [
+        "packages/termux-exec/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "termux-api",
+      "source_paths": [
+        "packages/termux-api/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "termux-am",
+      "source_paths": [
+        "packages/termux-am/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "apt",
+      "source_paths": [
+        "packages/apt/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "dpkg",
+      "source_paths": [
+        "packages/dpkg/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "bash",
+      "source_paths": [
+        "packages/bash/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "dash",
+      "source_paths": [
+        "packages/dash/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "proot",
+      "source_paths": [
+        "packages/proot/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "ninja",
+      "source_paths": [
+        "packages/ninja/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "make",
+      "source_paths": [
+        "packages/make/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "patch",
+      "source_paths": [
+        "packages/patch/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "diffutils",
+      "source_paths": [
+        "packages/diffutils/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "git",
+      "source_paths": [
+        "packages/git/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "strace",
+      "source_paths": [
+        "packages/strace/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "getconf",
+      "source_paths": [
+        "packages/getconf/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "clang",
+      "source_paths": [
+        "packages/libllvm/clang.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "lld",
+      "source_paths": [
+        "packages/libllvm/lld.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "llvm",
+      "source_paths": [
+        "packages/libllvm/llvm.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "libllvm",
+      "source_paths": [
+        "packages/libllvm/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "libcompiler-rt",
+      "source_paths": [
+        "packages/libllvm/libcompiler-rt.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "ndk-sysroot",
+      "source_paths": [
+        "packages/ndk-sysroot/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "pkg-config",
+      "source_paths": [
+        "packages/pkg-config/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "cmake",
+      "source_paths": [
+        "packages/cmake/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "meson",
+      "source_paths": [],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "autoconf",
+      "source_paths": [
+        "packages/autoconf/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "automake",
+      "source_paths": [
+        "packages/automake/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "libtool",
+      "source_paths": [
+        "packages/libtool/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "python",
+      "source_paths": [
+        "packages/python/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "python-pip",
+      "source_paths": [
+        "packages/python-pip/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "openjdk-21",
+      "source_paths": [
+        "packages/openjdk-21/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "nodejs-lts",
+      "source_paths": [
+        "packages/nodejs-lts/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "rust",
+      "source_paths": [
+        "packages/rust/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "android-tools",
+      "source_paths": [
+        "packages/android-tools/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "gdb",
+      "source_paths": [
+        "packages/gdb/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "qemu-user-aarch64",
+      "source_paths": [
+        "packages/qemu-system-x86-64-headless/qemu-user-aarch64.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "qemu-user-arm",
+      "source_paths": [
+        "packages/qemu-system-x86-64-headless/qemu-user-arm.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "qemu-system-aarch64",
+      "source_paths": [
+        "x11-packages/qemu-system-x86-64/qemu-system-aarch64.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "qemu-system-arm",
+      "source_paths": [
+        "x11-packages/qemu-system-x86-64/qemu-system-arm.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "sqlite",
+      "source_paths": [
+        "packages/libsqlite/sqlite.subpackage.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "jq",
+      "source_paths": [
+        "packages/jq/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    },
+    {
+      "name": "ripgrep",
+      "source_paths": [
+        "packages/ripgrep/build.sh"
+      ],
+      "artifact_state": "NOT_VERIFIED"
+    }
+  ],
+  "notes": [
+    "QEMU GUI package outputs are distinct from headless outputs; no implicit alias.",
+    "Meson has no matching recipe in baseline; Python installation is not a verified DEB.",
+    "BusyBox wrappers are an independent requirement; do not overwrite package-owned executables."
+  ],
+  "claim_allowed": false
+}
