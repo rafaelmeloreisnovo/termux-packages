@@ -1,0 +1,16 @@
+{
+  "schema": "rafcodephi.local-source-evidence/v1",
+  "source_commit": "1a9e6aa1dc21102f8f7de2c58f960e2a32ee877a",
+  "scope": "host dpkg-status parser fixture only",
+  "source_blobs": {
+    "scripts/rafcodephi_operational_profile.py": "4056e03efcd98c15c7713d5f355f65979300e838",
+    "scripts/tests/test_rafcodephi_operational_profile.py": "6468617b0ac628e89f3445a1ae0f065ea598d6a8"
+  },
+  "observed": "Python unittest 6/6 OK; git hash-object matched remote readback",
+  "package_recipes_operational": 39,
+  "package_requests_development": 26,
+  "unresolved": "meson",
+  "operational_build": "NOT_RUN",
+  "device": "NOT_RUN",
+  "claim_allowed": false
+}

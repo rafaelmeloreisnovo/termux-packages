@@ -3,6 +3,14 @@ name: RAFCODEPHI Real Bootstrap Source Build
 on:
   workflow_dispatch:
     inputs:
+      package_profile:
+        description: Bootstrap utility profile
+        required: true
+        default: minimal
+        type: choice
+        options:
+          - minimal
+          - operational
       architectures:
         description: Architectures to source-build
         required: true
@@ -16,6 +24,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/build-rafcodephi-real-bootstrap.sh'
+      - 'profiles/rafcodephi-operational-bootstrap-v1.json'
+      - 'scripts/rafcodephi_operational_profile.py'
+      - 'scripts/tests/test_rafcodephi_operational_profile.py'
       - 'scripts/ci/rafcodephi_ndk_preflight.sh'
       - 'scripts/ci/rafcodephi_android_api_gate.py'
       - 'scripts/ci/rafcodephi_memfd29_compat.c'
@@ -70,6 +81,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 scripts/tests/test_rafcodephi_operational_profile.py -v
+          python3 scripts/rafcodephi_operational_profile.py --profile operational
           python3 scripts/tests/test_rafcodephi_android_api_gate.py -v
           python3 scripts/tests/test_rafcodephi_memfd29_link.py -v
           bash -n scripts/ci/rafcodephi_memfd29_link.sh
@@ -184,9 +197,12 @@ jobs:
 
       - name: Build source packages and real bootstrap in Termux builder
         shell: bash
+        env:
+          RAFCODEPHI_SELECTED_PROFILE: ${{ inputs.package_profile || 'minimal' }}
         run: |
           set -euo pipefail
           mkdir -p build/reports
+          case "$RAFCODEPHI_SELECTED_PROFILE" in minimal|operational) ;; *) exit 64 ;; esac
           chmod +x scripts/build-rafcodephi-real-bootstrap.sh scripts/run-docker.sh
           set +e
           bash scripts/run-rafcodephi-bootstrap-docker.sh env \
@@ -194,6 +210,7 @@ jobs:
             TERMUX_PKG_API_LEVEL=29 \
             ./scripts/build-rafcodephi-real-bootstrap.sh \
             --architectures '${{ steps.arch.outputs.architectures }}' \
+            --package-profile "$RAFCODEPHI_SELECTED_PROFILE" \
             2>&1 | tee build/reports/rafcodephi-real-bootstrap.log
           build_status="${PIPESTATUS[0]}"
           set -e
