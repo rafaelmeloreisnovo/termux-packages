@@ -118,6 +118,9 @@ class BusyboxMirrorGate(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="raf-busybox-") as tmp:
             script = r"""
 set -euo pipefail
+# The real builder sets these before sourcing any package recipe.
+TERMUX_ANDROID_HOME="$2/home"
+TERMUX_PREFIX="$2/prefix"
 source "$1"
 TERMUX_PKG_CACHEDIR="$2"
 TERMUX_PKG_TMPDIR="$2"
@@ -140,6 +143,7 @@ PRIMARY="$3" MIRROR="$4" termux_step_get_source
                  str(primary), str(mirror), str(skip).lower()],
                 capture_output=True, text=True, timeout=10, check=False,
             )
+            self.assertEqual(result.stderr, "", result.stderr)
             calls = result.stdout.splitlines()
             for line in calls:
                 if line != "EXTRACT":
