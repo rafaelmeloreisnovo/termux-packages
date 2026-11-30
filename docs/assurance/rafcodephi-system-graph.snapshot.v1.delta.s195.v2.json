@@ -1,0 +1,45 @@
+{
+  "schema": "rafcodephi.profile-graph-snapshot-delta/v1",
+  "predecessor": {
+    "path": "docs/assurance/rafcodephi-system-graph.snapshot.v1.json",
+    "git_blob": "0d007c8ecb9807a96f8b0fb64a2a341d6f0ae274"
+  },
+  "source_repository": "rafaelmeloreisnovo/termux-packages",
+  "source_commit": "5ed4bdc3231c21035041258870640e372e985937",
+  "scope": "RECIPE_BLOB_CUSTODY_ONLY",
+  "changes": [
+    {
+      "path": "packages/apt/build.sh",
+      "previous_blob": "ab0ec161b26d817a337f2c7d07d76c183335e5e2",
+      "source_blob": "a81fdfc59668f7a96ee9cbc377633939cd2b6bb6"
+    },
+    {
+      "path": "packages/openssl/build.sh",
+      "previous_blob": "b1ea0077eb941254427ea44bddb299725d7282d7",
+      "source_blob": "84f731adbf015541d3af678afed9a0dc72d3c9e4"
+    },
+    {
+      "path": "packages/python/build.sh",
+      "previous_blob": "f69997b2ea25c9650421240473fe5f7c8f0e8066",
+      "source_blob": "962028dc3f853cf6091bd048c1cc854e1d42d1aa"
+    },
+    {
+      "path": "packages/rafcodephi-rmr-vector-field/build.sh",
+      "previous_blob": "ec9c77bcf5e490a255e9ea410cd7c7592392cdf9",
+      "source_blob": "10ba41f04f5354be5f7c897a5ea724fb10787032"
+    },
+    {
+      "path": "packages/busybox/build.sh",
+      "previous_blob": "f87b2ccd41e7a903ca612a506b660e5584bac681",
+      "source_blob": "f8206466150f6e553d4a4e5e97c42873bdb421e9"
+    }
+  ],
+  "claim_allowed": false,
+  "release_allowed": false,
+  "build_gate": "NOT_RUN",
+  "device_gate": "NOT_RUN",
+  "previous_delta": {
+    "path": "docs/assurance/rafcodephi-system-graph.snapshot.v1.delta.s195.json",
+    "git_blob": "a22600aef8f0b08d6e45fe0da4a478048e66c6d2"
+  }
+}
