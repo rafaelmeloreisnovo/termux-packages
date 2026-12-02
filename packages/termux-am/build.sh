@@ -87,9 +87,11 @@ termux_step_make() {
 
 	# Why 'echo -n |'? See https://github.com/gradle/gradle/issues/14961 -
 	# the build can hang otherwise. Maven Central may also rate-limit the
-	# initial dependency closure with HTTP 429. Limit Gradle concurrency and
-	# retry only that explicitly observed transport failure; compiler or task
-	# failures remain fail-closed on the first attempt.
+	# initial dependency closure with HTTP 429. Some hosted runs instead report
+	# the whole known-present Maven closure as missing without retaining the
+	# transport status. Limit concurrency and delegate the bounded retry
+	# classification to a tested fail-closed gate; compiler or task failures
+	# still stop on the first attempt.
 	local gradle_log="$TERMUX_PKG_TMPDIR/termux-am-gradle.log"
 	local gradle_status attempt
 	for attempt in 1 2 3; do
@@ -103,10 +105,11 @@ termux_step_make() {
 		if (( gradle_status == 0 )); then
 			return 0
 		fi
-		if (( attempt == 3 )) || ! grep -Fq 'Received status code 429' "$gradle_log"; then
+		if (( attempt == 3 )) || ! python3 \
+			"$TERMUX_SCRIPTDIR/ci/termux_am_gradle_retry_gate.py" "$gradle_log"; then
 			return "$gradle_status"
 		fi
-		echo "Maven Central rate limited TermuxAm dependencies; retrying attempt $((attempt + 1))/3." >&2
+		echo "Transient Maven closure failure detected; retrying TermuxAm attempt $((attempt + 1))/3." >&2
 		sleep "$((attempt * 15))"
 	done
 }
