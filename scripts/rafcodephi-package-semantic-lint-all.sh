@@ -48,7 +48,11 @@ for channel in packages root-packages x11-packages; do
 		pkg="$(basename "$(dirname "$recipe")")"
 		log="$OUTPUT_DIR/.current.log"
 
-		if lint_package "$rel" >"$log" 2>&1; then
+		# The inherited linter predates this wrapper's global pipefail policy and
+		# contains early-terminating pipelines. Isolate each recipe so SIGPIPE from
+		# an internal producer cannot abort the fleet scan before its result is
+		# classified. The function's own non-zero status is still captured below.
+		if (set +o pipefail; lint_package "$rel") >"$log" 2>&1; then
 			((passed+=1))
 			printf 'PASS\t%s\t%s\t%s\t-\n' "$channel" "$pkg" "$rel" >> "$RESULTS"
 		else

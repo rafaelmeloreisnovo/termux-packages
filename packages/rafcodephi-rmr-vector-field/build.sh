@@ -29,7 +29,10 @@ termux_step_make() {
 	# Freestanding means no hidden compiler-runtime/libc dependency is accepted.
 	# Fail closed if Clang lowers an operation to __aeabi_*, memcpy, libm, etc.
 	local unresolved
-	unresolved="$("$NM" -u "$TERMUX_PKG_BUILDDIR/rmr_vector_field.o" || true)"
+	if ! unresolved="$("$NM" -u "$TERMUX_PKG_BUILDDIR/rmr_vector_field.o")"; then
+		printf 'symbol inspection failed for RMR vector field:\n%s\n' "$unresolved" >&2
+		exit 66
+	fi
 	if [[ -n "$unresolved" ]]; then
 		printf 'unexpected unresolved symbols in RMR vector field:\n%s\n' "$unresolved" >&2
 		exit 67

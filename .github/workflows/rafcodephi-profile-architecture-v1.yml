@@ -7,6 +7,8 @@ on:
       - 'docs/assurance/RAFCODEPHI_PROFILE_GRAPH_AUDIT_V1.md'
       - 'docs/assurance/RAFCODEPHI_PROFILE_SYSTEM_ARCHITECTURE_V1.md'
       - 'docs/assurance/rafcodephi-system-graph.snapshot.v1.json'
+      - 'docs/assurance/rafcodephi-system-graph.snapshot.v1.delta.s195.json'
+      - 'docs/assurance/rafcodephi-system-graph.snapshot.v1.delta.s195.v2.json'
       - 'docs/assurance/rafcodephi-federated-components.v1.json'
       - 'docs/assurance/rafcodephi-freestanding-modules.v1.json'
       - 'packages/rafcodephi-*/**'
@@ -49,7 +51,30 @@ jobs:
           assert all(x["artifact"]=="TOKEN_VAZIO_DEB" for x in d["output_producers"])
           from pathlib import Path
           from importlib.util import spec_from_file_location, module_from_spec
-          snapshot=json.load(open("docs/assurance/rafcodephi-system-graph.snapshot.v1.json"))
+          import hashlib
+          base=Path("docs/assurance/rafcodephi-system-graph.snapshot.v1.json").read_bytes()
+          previous=Path("docs/assurance/rafcodephi-system-graph.snapshot.v1.delta.s195.json").read_bytes()
+          delta=json.loads(Path("docs/assurance/rafcodephi-system-graph.snapshot.v1.delta.s195.v2.json").read_text(encoding="utf-8"))
+          assert delta["previous_delta"]["path"]=="docs/assurance/rafcodephi-system-graph.snapshot.v1.delta.s195.json"
+          assert hashlib.sha1(b"blob "+str(len(previous)).encode()+b"\0"+previous).hexdigest()==delta["previous_delta"]["git_blob"]
+          assert delta["changes"][:len(json.loads(previous)["changes"])]==json.loads(previous)["changes"]
+          assert delta["schema"]=="rafcodephi.profile-graph-snapshot-delta/v1"
+          assert delta["predecessor"]["path"]=="docs/assurance/rafcodephi-system-graph.snapshot.v1.json"
+          assert hashlib.sha1(b"blob "+str(len(base)).encode()+b"\0"+base).hexdigest()==delta["predecessor"]["git_blob"]
+          assert delta["claim_allowed"] is False and delta["release_allowed"] is False
+          assert delta["build_gate"]=="NOT_RUN" and delta["device_gate"]=="NOT_RUN"
+          snapshot=json.loads(base)
+          rows=snapshot["profiles"]+snapshot["output_producers"]
+          seen=set()
+          for change in delta["changes"]:
+              path=change["path"]
+              assert path not in seen
+              seen.add(path)
+              matches=[x for x in rows if x["source_path"]==path]
+              assert matches and change["previous_blob"]!=change["source_blob"]
+              for row in matches:
+                  assert row["source_blob"]==change["previous_blob"]
+                  row["source_blob"]=change["source_blob"]
           assert snapshot["schema"]=="rafaelia.termux.profile-system-graph/v1"
           assert snapshot["constraints"]["claim_allowed"] is False
           assert snapshot["counts"] == {"profiles":6,"dependency_edges":42,"resolved_outputs":39,"federated_components":6}
