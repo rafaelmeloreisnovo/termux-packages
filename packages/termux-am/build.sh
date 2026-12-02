@@ -112,11 +112,7 @@ termux_step_make() {
 		if (( attempt == 3 )); then
 			return "$gradle_status"
 		fi
-		if grep -Fq 'Received status code 429' "$gradle_log" || {
-			grep -Fq "Could not resolve all artifacts for configuration ':classpath'." "$gradle_log" &&
-			grep -Fq 'Could not find org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.20.' "$gradle_log" &&
-			grep -Fq 'Could not find com.google.guava:guava:32.0.1-jre.' "$gradle_log"
-		}; then
+		if python3 "$TERMUX_SCRIPTDIR/ci/termux_am_gradle_retry_gate.py" "$gradle_log"; then
 			cp "$gradle_log" "$TERMUX_PKG_TMPDIR/termux-am-gradle-attempt-$attempt.log" || return 1
 			gradle_retry_args=(--refresh-dependencies)
 			echo "RAFCODEPHI_TERMUX_AM_MAVEN=RETRY attempt=$((attempt + 1))/3 refresh=true" >&2
