@@ -14,6 +14,23 @@ TERMUX_PKG_SERVICE_SCRIPT=(
 	"busybox-httpd" "exec busybox httpd -f -p 0.0.0.0:8080 -h $TERMUX_PREFIX/srv/www/ 2>&1"
 )
 
+# Same source archive and pinned SHA-256; alternate transport only if the
+# upstream server is unavailable. Keep extraction in the canonical helper.
+termux_step_get_source() {
+	if [ -z "${TERMUX_PKG_SRCURL}" ] || [ "${TERMUX_PKG_SKIP_SRC_EXTRACT-false}" = "true" ] || [ "$TERMUX_PKG_METAPACKAGE" = "true" ]; then
+		mkdir -p "$TERMUX_PKG_SRCDIR"
+		return
+	fi
+	local archive="$TERMUX_PKG_CACHEDIR/$(basename "$TERMUX_PKG_SRCURL")"
+	# OpenWrt's source archive cache carries the same upstream tarball.
+	# Never relax the checksum or extract after both transports fail.
+	if ! termux_download "$TERMUX_PKG_SRCURL" "$archive" "$TERMUX_PKG_SHA256"; then
+		termux_download "https://sources.openwrt.org/$(basename "$TERMUX_PKG_SRCURL")" "$archive" "$TERMUX_PKG_SHA256" || return 1
+	fi
+	cd "$TERMUX_PKG_TMPDIR"
+	termux_extract_src_archive
+}
+
 termux_step_pre_configure() {
 	# Certain packages are not safe to build on device because their
 	# build.sh script deletes specific files in $TERMUX_PREFIX.
