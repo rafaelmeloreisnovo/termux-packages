@@ -7,6 +7,7 @@ on:
       - 'docs/assurance/RAFCODEPHI_PROFILE_GRAPH_AUDIT_V1.md'
       - 'docs/assurance/RAFCODEPHI_PROFILE_SYSTEM_ARCHITECTURE_V1.md'
       - 'docs/assurance/rafcodephi-system-graph.snapshot.v1.json'
+      - 'docs/assurance/rafcodephi-system-graph.snapshot.v2.json'
       - 'docs/assurance/rafcodephi-system-graph.snapshot.v1.delta.s195.json'
       - 'docs/assurance/rafcodephi-system-graph.snapshot.v1.delta.s195.v2.json'
       - 'docs/assurance/rafcodephi-federated-components.v1.json'
@@ -24,7 +25,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout exact candidate
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -75,6 +76,23 @@ jobs:
               for row in matches:
                   assert row["source_blob"]==change["previous_blob"]
                   row["source_blob"]=change["source_blob"]
+          # V2 is an intermediate source snapshot, not current evidence.
+          historical=json.loads(Path("docs/assurance/rafcodephi-system-graph.snapshot.v2.json").read_text(encoding="utf-8"))
+          assert historical["predecessor"]["git_blob"]==delta["predecessor"]["git_blob"]
+          assert historical["schema"]==snapshot["schema"] and historical["counts"]==snapshot["counts"]
+          assert historical["constraints"]==snapshot["constraints"]
+          assert historical["origin_manifest"]==snapshot["origin_manifest"]
+          assert historical["dependency_edges"]==snapshot["dependency_edges"]
+          assert historical["federated_components"]==snapshot["federated_components"]
+          historical_rows=historical["profiles"]+historical["output_producers"]
+          for change in delta["changes"]:
+              matches=[x for x in historical_rows if x["source_path"]==change["path"]]
+              assert matches
+              for row in matches:
+                  assert row["source_blob"] in (change["previous_blob"],change["source_blob"])
+                  row["source_blob"]=change["source_blob"]
+          assert historical["profiles"]==snapshot["profiles"]
+          assert historical["output_producers"]==snapshot["output_producers"]
           assert snapshot["schema"]=="rafaelia.termux.profile-system-graph/v1"
           assert snapshot["constraints"]["claim_allowed"] is False
           assert snapshot["counts"] == {"profiles":6,"dependency_edges":42,"resolved_outputs":39,"federated_components":6}

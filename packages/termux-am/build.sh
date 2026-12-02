@@ -85,32 +85,41 @@ termux_step_make() {
 		export ANDROID_SDK_ROOT="$writable_sdk"
 	fi
 
-	# Why 'echo -n |'? See https://github.com/gradle/gradle/issues/14961 -
-	# the build can hang otherwise. Maven Central may also rate-limit the
-	# initial dependency closure with HTTP 429. Some hosted runs instead report
-	# the whole known-present Maven closure as missing without retaining the
-	# transport status. Limit concurrency and delegate the bounded retry
-	# classification to a tested fail-closed gate; compiler or task failures
-	# still stop on the first attempt.
+	# Why 'echo -n |'? See https://github.com/gradle/gradle/issues/14961.
+	# Recover only explicit 429 or the observed AGP classpath missing-artifact
+	# signature (Actions run 46858474486/job 143381267325). Refresh Gradle's
+	# cached resolution on retries; never change versions, repositories or TLS.
 	local gradle_log="$TERMUX_PKG_TMPDIR/termux-am-gradle.log"
 	local gradle_status attempt
+	local -a gradle_retry_args=() pipeline_status
 	for attempt in 1 2 3; do
 		set +e
-		echo -n | $TERMUX_PKG_TMPDIR/gradle/gradle-$_GRADLE_VERSION/bin/gradle \
+		echo -n | "$TERMUX_PKG_TMPDIR/gradle/gradle-$_GRADLE_VERSION/bin/gradle" \
 			--no-daemon \
 			--max-workers=2 \
+			"${gradle_retry_args[@]}" \
 			:app:assembleRelease 2>&1 | tee "$gradle_log"
-		gradle_status="${PIPESTATUS[1]}"
+		pipeline_status=("${PIPESTATUS[@]}")
 		set -e
+		gradle_status="${pipeline_status[1]}"
+		# An incomplete log is not a successful build receipt.
+		if (( pipeline_status[2] != 0 )); then
+			return "${pipeline_status[2]}"
+		fi
 		if (( gradle_status == 0 )); then
 			return 0
 		fi
-		if (( attempt == 3 )) || ! python3 \
-			"$TERMUX_SCRIPTDIR/ci/termux_am_gradle_retry_gate.py" "$gradle_log"; then
+		if (( attempt == 3 )); then
 			return "$gradle_status"
 		fi
-		echo "Transient Maven closure failure detected; retrying TermuxAm attempt $((attempt + 1))/3." >&2
-		sleep "$((attempt * 15))"
+		if python3 "$TERMUX_SCRIPTDIR/ci/termux_am_gradle_retry_gate.py" "$gradle_log"; then
+			cp "$gradle_log" "$TERMUX_PKG_TMPDIR/termux-am-gradle-attempt-$attempt.log" || return 1
+			gradle_retry_args=(--refresh-dependencies)
+			echo "RAFCODEPHI_TERMUX_AM_MAVEN=RETRY attempt=$((attempt + 1))/3 refresh=true" >&2
+			sleep "$((attempt * 15))"
+		else
+			return "$gradle_status"
+		fi
 	done
 }
 

@@ -16,6 +16,9 @@ KNOWN_PRESENT_COORDINATES = (
 
 
 def is_retryable(text: str) -> bool:
+    # A forbidden response is not permission to retry around an access policy.
+    if "Received status code 403" in text or "Received status code 401" in text:
+        return False
     if "Received status code 429" in text:
         return True
 

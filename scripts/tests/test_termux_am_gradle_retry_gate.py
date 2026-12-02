@@ -9,6 +9,11 @@ class TermuxAmGradleRetryGateTest(unittest.TestCase):
     def test_explicit_429_is_retryable(self):
         self.assertTrue(is_retryable("Received status code 429 from server"))
 
+    def test_forbidden_or_unauthorized_is_not_retryable(self):
+        for code in (401, 403):
+            self.assertFalse(is_retryable(f"Received status code {code} from server"))
+            self.assertFalse(is_retryable(f"Received status code {code}\nReceived status code 429"))
+
     def test_single_missing_dependency_is_not_retryable(self):
         self.assertFalse(
             is_retryable(
