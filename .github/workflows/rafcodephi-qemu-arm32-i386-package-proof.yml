@@ -1,0 +1,139 @@
+name: RAFCODEPHI QEMU ARM32 i386 Package Proof
+
+on:
+  pull_request:
+    paths:
+      - 'packages/qemu-system-x86-64-headless/**'
+      - 'scripts/ci/rafcodephi_prepare_ndk29.sh'
+      - '.github/workflows/rafcodephi-qemu-arm32-i386-package-proof.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rafcodephi-qemu-arm32-i386-proof-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  canonical-arm32-i386-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout exact source candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Verify scoped ARM32 i386 recipe and start receipt
+        shell: bash
+        run: |
+          set -euo pipefail
+          D=rafcodephi-qemu-arm32-i386-proof
+          mkdir -p "$D"
+          recipe=packages/qemu-system-x86-64-headless/build.sh
+          grep -Fqx 'TERMUX_APP__PACKAGE_NAME="com.termux"' scripts/properties.sh
+          grep -Fqx 'TERMUX_PKG_VERSION="1:10.2.1"' "$recipe"
+          grep -Fq 'QEMU_TARGETS+="i386-softmmu,"' "$recipe"
+          grep -Fq 'if [[ "$TERMUX_ARCH_BITS" == "64" ]]; then' "$recipe"
+          if grep -Fq '|| "$TERMUX_ARCH" == "arm"' "$recipe"; then
+            echo 'ARM32 must not opt into x86_64-softmmu' >&2
+            exit 70
+          fi
+          grep -Fq 'ARM32 QEMU build did not produce bin/qemu-system-i386' "$recipe"
+          {
+            echo 'schema=rafcodephi.qemu-arm32-i386-package-preflight/v1'
+            echo "source_commit=$(git rev-parse HEAD)"
+            echo "recipe_sha256=$(sha256sum "$recipe" | awk '{print $1}')"
+            echo 'package_identity=com.termux'
+            echo 'host_target_arch=arm'
+            echo 'guest_system_target=i386-softmmu'
+            echo 'x86_64_softmmu_on_arm32=UNSUPPORTED_BY_PINNED_QEMU'
+            echo 'build_proof=TOKEN_VAZIO'
+            echo 'physical_android_runtime=TOKEN_VAZIO'
+            echo 'claim_allowed=false'
+          } > "$D/preflight.txt"
+
+      - name: Provision SHA256-pinned NDK29 in canonical builder
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/run-docker.sh bash scripts/ci/rafcodephi_prepare_ndk29.sh
+
+      - name: Build exact QEMU ARM32 recipe for i386 subpackage
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/run-docker.sh env NDK=/home/builder/.termux-build/android-ndk-r29 RAFCODEPHI_CI_CANONICAL_SDK_VIEW=true ./build-package.sh -i -C -a arm qemu-system-x86-64-headless
+
+      - name: Verify ARM32 i386 Debian artifact and ELF identity
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          D=rafcodephi-qemu-arm32-i386-proof
+          mkdir -p "$D/extracted"
+          mapfile -t debs < <(find output -maxdepth 1 -type f -name 'qemu-system-i386-headless*.deb' -print | sort)
+          if (( ${#debs[@]} != 1 )); then
+            printf 'expected one i386-headless ARM32 .deb; found %d\n' "${#debs[@]}" >&2
+            exit 71
+          fi
+          deb="${debs[0]}"
+          test "$(dpkg-deb -f "$deb" Package)" = "qemu-system-i386-headless"
+          test "$(dpkg-deb -f "$deb" Architecture)" = "arm"
+          dpkg-deb -c "$deb" > "$D/deb-contents.txt"
+          dpkg-deb -x "$deb" "$D/extracted"
+          bin="$(find "$D/extracted" -type f -path '*/files/usr/bin/qemu-system-i386' -print -quit)"
+          test -n "$bin"
+          test -x "$bin"
+          file "$bin" | tee "$D/file.txt"
+          readelf -h "$bin" | tee "$D/readelf-header.txt"
+          grep -Eq 'ELF 32-bit.*ARM' "$D/file.txt"
+          grep -Eq 'Class:[[:space:]]+ELF32' "$D/readelf-header.txt"
+          grep -Eq 'Machine:[[:space:]]+ARM' "$D/readelf-header.txt"
+          if find "$D/extracted" -type f -name 'qemu-system-x86_64' | grep -q .; then
+            echo 'unexpected x86_64 system executable in ARM32 i386 subpackage' >&2
+            exit 72
+          fi
+          sha256sum "$deb" "$bin" > "$D/SHA256SUMS.txt"
+          {
+            echo 'schema=rafcodephi.qemu-arm32-i386-package-build/v1'
+            echo "source_commit=$(git rev-parse HEAD)"
+            echo "recipe_sha256=$(sha256sum packages/qemu-system-x86-64-headless/build.sh | awk '{print $1}')"
+            echo 'host_target_arch=arm'
+            echo 'guest_system_target=i386-softmmu'
+            echo 'binary_name=qemu-system-i386'
+            echo 'package_identity=com.termux'
+            echo 'target_state=PROVEN_STRUCTURAL'
+            echo 'x86_64_softmmu_on_arm32=UNSUPPORTED_BY_PINNED_QEMU'
+            echo 'rafcodephi_custom_prefix_package=TOKEN_VAZIO'
+            echo 'physical_android_runtime=TOKEN_VAZIO'
+            echo 'claim_allowed=false'
+          } > "$D/receipt.txt"
+
+      - name: Preserve failure classification if build or validation fails
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          D=rafcodephi-qemu-arm32-i386-proof
+          mkdir -p "$D"
+          {
+            echo 'schema=rafcodephi.qemu-arm32-i386-failure/v1'
+            echo "source_commit=${GITHUB_SHA}"
+            echo 'build_or_validation=FAILED_OR_NOT_REACHED'
+            echo 'target_state=NOT_PROVEN'
+            echo 'physical_android_runtime=TOKEN_VAZIO'
+            echo 'claim_allowed=false'
+          } > "$D/failure.txt"
+
+      - name: Upload scoped ARM32 i386 evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rafcodephi-qemu-arm32-i386-proof-${{ github.event.pull_request.head.sha || github.sha }}
+          path: rafcodephi-qemu-arm32-i386-proof/
+          if-no-files-found: error
+          retention-days: 30
