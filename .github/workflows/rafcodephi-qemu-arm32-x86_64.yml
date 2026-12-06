@@ -30,13 +30,15 @@ jobs:
       - name: Configure RAFCODEPHI package prefix
         run: bash scripts/rafcodephi-configure-package-name.sh
 
-      - name: Assert recipe requests x86_64-softmmu on ARM32
+      - name: Assert ARM32 i386 fallback and 64-bit-only x86_64 target
         run: |
           set -euo pipefail
           recipe=packages/qemu-system-x86-64-headless/build.sh
           grep -Fq '"$TERMUX_ARCH" == "arm"' "$recipe"
           grep -Fq 'QEMU_TARGETS+="x86_64-softmmu,"' "$recipe"
-          grep -Fq 'ARM32 QEMU build did not produce bin/qemu-system-x86_64' "$recipe"
+          grep -Fq 'QEMU_TARGETS+="i386-softmmu,"' "$recipe"
+          grep -Fq 'ARM32 QEMU build did not produce bin/qemu-system-i386' "$recipe"
+          ! grep -Fq '|| "$TERMUX_ARCH" == "arm"' "$recipe"
 
       - name: Fail closed on QEMU 10.2.1 ARM32 to x86_64 upstream constraint
         id: host_width_gate
