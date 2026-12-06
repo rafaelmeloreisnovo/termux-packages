@@ -33,8 +33,8 @@ if grep -Fqx 'TERMUX_PKG_VERSION="1:10.2.1"' "$recipe" \
   && grep -Fq 'QEMU_TARGETS+="i386-softmmu,"' "$recipe" \
   && grep -Fq 'ARM32 QEMU build did not produce bin/qemu-system-i386' "$recipe" \
   && awk '
-    $0 == "\\tif [[ \\"$TERMUX_ARCH_BITS\\" == \\"64\\" ]]; then" {
-      if (getline && $0 == "\\t\\tQEMU_TARGETS+=\\"x86_64-softmmu,\\"") ok=1
+    $0 == "\tif [[ \"$TERMUX_ARCH_BITS\" == \"64\" ]]; then" {
+      if (getline && $0 == "\t\tQEMU_TARGETS+=\"x86_64-softmmu,\"") ok=1
     }
     END { exit (ok ? 0 : 1) }
   ' "$recipe"; then
