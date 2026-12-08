@@ -74,6 +74,46 @@ def sealed_transport_complete(text: str) -> bool:
             "artifacts/rafcodephi-bootstrap-evidence.tar.gz.sha256"}.issubset(named)
 
 
+def exercise_proot_loader_custody(generator: str) -> None:
+    import subprocess
+    import tempfile
+
+    start = "# RAFCODEPHI_PROOT_LOADER_CUSTODY_BEGIN"
+    end = "# RAFCODEPHI_PROOT_LOADER_CUSTODY_END"
+    require(generator.count(start) == 1 and generator.count(end) == 1,
+            "PROOT_LOADER_CUSTODY_UNRESOLVED")
+    code = generator.split(start, 1)[1].split(end, 1)[0]
+    cases = (
+        ("arm", {"libproot-loader-arm-1-0.so": b"arm"}, ["OBSERVED_BYTES"]),
+        ("aarch64", {"libproot-loader-aarch64-1-0.so": b"64",
+                     "libproot-loader32-aarch64-1-0.so": b"32"}, ["OBSERVED_BYTES", "OBSERVED_BYTES"]),
+        ("aarch64", {"libproot-loader-aarch64-1-0.so": b"64"}, ["OBSERVED_BYTES", "TOKEN_VAZIO_MISSING"]),
+        ("arm", {"libproot-loader-arm-1-0.so": b"a",
+                 "libproot-loader-arm-2-0.so": b"b"}, ["BLOCKED_AMBIGUOUS"]),
+        ("arm", {"libproot-loader-arm-1-0.so": b""}, ["BLOCKED_INVALID"]),
+    )
+    for arch, files, expected in cases:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "output").mkdir()
+            for name, data in files.items():
+                (root / "output" / name).write_bytes(data)
+            subprocess.run(["bash", "-eu", "-c",
+                            'package_arch="$1"; evidence_arch_dir="$2";\n' + code,
+                            "custody", arch, str(root / "evidence")],
+                           cwd=root, check=True, capture_output=True)
+            dest = root / "evidence" / "proot-loaders"
+            rows = [line.split("\t") for line in
+                    (dest / "status.tsv").read_text().splitlines()[1:]]
+            require([row[1] for row in rows] == expected, "PROOT_LOADER_STATUS_MISMATCH")
+            for _, state, name in rows:
+                if state == "OBSERVED_BYTES":
+                    require((dest / name).read_bytes() == files[name], "PROOT_LOADER_BYTES_CHANGED")
+            require(len(list(dest.glob("*.so"))) == expected.count("OBSERVED_BYTES"),
+                    "PROOT_LOADER_AMBIGUOUS_OR_INVALID_COPIED")
+    print("RAFCODEPHI_PROOT_LOADER_CUSTODY=PASS scope=HOST_SYNTHETIC cases=5")
+
+
 def main() -> int:
     text = WORKFLOW.read_text(encoding="utf-8")
     require("scripts/apply-rafcodephi-build-properties.py" in text, "CANONICAL_PROPERTIES_OVERLAY_MISSING")
@@ -125,6 +165,7 @@ def main() -> int:
     builder = (ROOT / "scripts/build-rafcodephi-real-bootstrap.sh").read_text(encoding="utf-8")
     exercise_ninja_sealer(builder)
     generator = (ROOT / "scripts/generate-bootstraps.sh").read_text(encoding="utf-8")
+    exercise_proot_loader_custody(generator)
     docker_wrapper = (ROOT / "scripts/run-rafcodephi-bootstrap-docker.sh").read_text(encoding="utf-8")
     require('"runtime_materialized": False' in builder,
             "ARCHIVE_MATERIALIZATION_STATE_MISSING")
