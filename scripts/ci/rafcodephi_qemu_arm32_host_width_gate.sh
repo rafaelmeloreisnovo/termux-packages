@@ -30,8 +30,14 @@ guard_sha256="$(sha256sum "$0" | awk '{print $1}')"
 # An ARM32 cross build has 32-bit host pointers. Neither NDK29 nor KVM
 # changes this QEMU source constraint.
 if grep -Fqx 'TERMUX_PKG_VERSION="1:10.2.1"' "$recipe" \
-  && grep -Fq 'QEMU_TARGETS+="x86_64-softmmu,"' "$recipe" \
-  && grep -Fq '"$TERMUX_ARCH" == "arm"' "$recipe"; then
+  && grep -Fq 'QEMU_TARGETS+="i386-softmmu,"' "$recipe" \
+  && grep -Fq 'ARM32 QEMU build did not produce bin/qemu-system-i386' "$recipe" \
+  && awk '
+    $0 == "\tif [[ \"$TERMUX_ARCH_BITS\" == \"64\" ]]; then" {
+      if (getline && $0 == "\t\tQEMU_TARGETS+=\"x86_64-softmmu,\"") ok=1
+    }
+    END { exit (ok ? 0 : 1) }
+  ' "$recipe"; then
   state=BLOCKED_QEMU_10_2_1_HOST_WIDTH
   stop_reason=QEMU_MESON_HOST32_TARGET64_REJECTS_ALL_ACCELERATORS
   exit_code=78

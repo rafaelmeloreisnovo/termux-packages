@@ -64,12 +64,11 @@ termux_step_configure() {
 		QEMU_TARGETS+="riscv64-softmmu,"
 	fi
 
-	# The qemu-system-x86-64-headless parent package is published for ARM32,
-	# but upstream Termux currently omits x86_64-softmmu when the host package
-	# ABI is 32-bit. That leaves the ARM package without qemu-system-x86_64.
-	# RAFCODEPHI enables only the missing system target on arm; other 32-bit
-	# hosts remain unchanged until independently evidenced.
-	if [[ "$TERMUX_ARCH_BITS" == "64" || "$TERMUX_ARCH" == "arm" ]]; then
+	# QEMU 10.2.1 Meson forbids a 64-bit system target on a 32-bit host:
+	# host_long_bits < TARGET_LONG_BITS removes every accelerator.  ARM32
+	# therefore retains the existing i386-softmmu target, not x86_64-softmmu.
+	# This restores a buildable 32-bit guest path without claiming x86_64.
+	if [[ "$TERMUX_ARCH_BITS" == "64" ]]; then
 		QEMU_TARGETS+="x86_64-softmmu,"
 	fi
 
@@ -161,10 +160,10 @@ termux_step_post_make_install() {
 			"${TERMUX_PREFIX}"/share/man/man1/qemu-system-${i}.1
 	done
 
-	# Fail closed on the exact ARM32 packaging regression this recipe fixes.
-	# Package-installability is not runtime proof, but an empty x86_64 parent
-	# package must never be emitted as a successful ARM build.
-	if [[ "$TERMUX_ARCH" == "arm" && ! -x "$TERMUX_PREFIX/bin/qemu-system-x86_64" ]]; then
-		termux_error_exit "ARM32 QEMU build did not produce bin/qemu-system-x86_64"
+	# ARM32 QEMU 10.2.1 supports an i386 guest target; it does NOT prove
+	# x86_64 system emulation or physical Android runtime. Preserve the
+	# fail-closed package check for the actual ARM32 i386 subpackage payload.
+	if [[ "$TERMUX_ARCH" == "arm" && ! -x "$TERMUX_PREFIX/bin/qemu-system-i386" ]]; then
+		termux_error_exit "ARM32 QEMU build did not produce bin/qemu-system-i386"
 	fi
 }

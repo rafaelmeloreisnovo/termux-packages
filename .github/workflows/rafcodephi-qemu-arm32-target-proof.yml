@@ -34,6 +34,7 @@ jobs:
           recipe=packages/qemu-system-x86-64-headless/build.sh
           grep -Fq '"$TERMUX_ARCH" == "arm"' "$recipe"
           grep -Fq 'QEMU_TARGETS+="x86_64-softmmu,"' "$recipe"
+          grep -Fq 'ARM32 QEMU build did not produce bin/qemu-system-i386' "$recipe"
 
       - name: Fail closed on QEMU 10.2.1 ARM32 to x86_64 upstream constraint
         id: host_width_gate
