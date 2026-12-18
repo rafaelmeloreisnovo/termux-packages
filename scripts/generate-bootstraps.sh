@@ -531,6 +531,46 @@ EOF
 			sha256sum ./*.deb | LC_ALL=C sort -k2 > SHA256SUMS
 			sha256sum -c SHA256SUMS
 		)
+		# RAFCODEPHI_PROOT_LOADER_CUSTODY_BEGIN
+		# PRoot's recipe emits these separately from the DEB. Preserve them
+		# before output/ is cleared for the next architecture. Presence is
+		# custody only, not APK integration or device execution evidence.
+		loader_dir="$evidence_arch_dir/proot-loaders"
+		mkdir -p "$loader_dir"
+		printf 'kind\tstate\tfilename\n' > "$loader_dir/status.tsv"
+		loader_kinds=(loader)
+		if [[ "$package_arch" == aarch64 || "$package_arch" == x86_64 ]]; then
+			loader_kinds+=(loader32)
+		fi
+		for loader_kind in "${loader_kinds[@]}"; do
+			loader_matches=()
+			for loader_candidate in output/libproot-"$loader_kind"-"$package_arch"-*.so; do
+				[[ -e "$loader_candidate" || -L "$loader_candidate" ]] || continue
+				loader_matches+=("$loader_candidate")
+			done
+			if [[ "${#loader_matches[@]}" -eq 0 ]]; then
+				printf '%s\tTOKEN_VAZIO_MISSING\t-\n' "$loader_kind" >> "$loader_dir/status.tsv"
+			elif [[ "${#loader_matches[@]}" -ne 1 ]]; then
+				printf '%s\tBLOCKED_AMBIGUOUS\t-\n' "$loader_kind" >> "$loader_dir/status.tsv"
+			elif [[ ! -f "${loader_matches[0]}" || -L "${loader_matches[0]}" || ! -s "${loader_matches[0]}" ]]; then
+				printf '%s\tBLOCKED_INVALID\t-\n' "$loader_kind" >> "$loader_dir/status.tsv"
+			else
+				cp -- "${loader_matches[0]}" "$loader_dir/"
+				printf '%s\tOBSERVED_BYTES\t%s\n' "$loader_kind" "$(basename "${loader_matches[0]}")" >> "$loader_dir/status.tsv"
+			fi
+		done
+		(
+			cd "$loader_dir"
+			: > SHA256SUMS
+			for loader_file in ./*.so; do
+				[[ -f "$loader_file" ]] || continue
+				sha256sum "$loader_file" >> SHA256SUMS
+			done
+			if [[ -s SHA256SUMS ]]; then
+				sha256sum -c SHA256SUMS
+			fi
+		)
+		# RAFCODEPHI_PROOT_LOADER_CUSTODY_END
 		echo "[*] Preserved RAFCODEPHI package evidence for $package_arch at $evidence_arch_dir"
 	fi
 done
